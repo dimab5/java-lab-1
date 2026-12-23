@@ -1,0 +1,27 @@
+﻿name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Java and Maven cache
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Build and test
+        run: mvn --batch-mode --no-transfer-progress verify
+      - name: Upload calculator JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: calculator-jar
+          path: target/calculator-1.0-SNAPSHOT.jar
+          if-no-files-found: error
