@@ -25,3 +25,34 @@ jobs:
           name: calculator-jar
           path: target/calculator-1.0-SNAPSHOT.jar
           if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/dimab5/java-lab-1:sha-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          tags: ${{ env.IMAGE }}
+          push: true
+      - name: Pull and test published image
+        run: |
+          docker pull "$IMAGE"
+          echo '6 * 7 S' | docker run --rm -i "$IMAGE" | tee result.txt
+          grep -F 'Result: 42.0' result.txt
